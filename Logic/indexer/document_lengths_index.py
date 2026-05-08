@@ -41,6 +41,24 @@ class DocumentLengthsIndex:
         """
 
         # TODO:
+        doc_lengths = {}
+        for doc_id, doc in self.documents_index.items():
+            field_value = doc.get(where)
+            if field_value is None:
+                length = 0
+            elif where == 'description':
+                if isinstance(field_value, str):
+                    length = len(field_value.split())
+                else:
+                    length = 0
+            else:
+                if isinstance(field_value, list):
+                    length = len(field_value)
+                else:
+                    length = 1 if field_value else 0
+            doc_lengths[doc_id] = length
+        return doc_lengths
+        
 
 
     
