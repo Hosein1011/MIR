@@ -61,7 +61,22 @@ class Tiered_index:
         first_tier = {}
         second_tier = {}
         third_tier = {}
-        #TODO
+
+        # TODO: Fill the tiers based on document frequency
+        # For each term in the index, calculate its document frequency (df = number of documents containing the term)
+        # Then assign the term and its posting list to the appropriate tier:
+        #   - if df >= first_tier_threshold -> first_tier
+        #   - elif df >= second_tier_threshold -> second_tier
+        #   - else -> third_tier
+        for term, postings in current_index.items():
+            df = len(postings)  # number of documents that contain this term
+            if df >= first_tier_threshold:
+                first_tier[term] = postings
+            elif df >= second_tier_threshold:
+                second_tier[term] = postings
+            else:
+                third_tier[term] = postings
+
         return {
             "first_tier": first_tier,
             "second_tier": second_tier,
