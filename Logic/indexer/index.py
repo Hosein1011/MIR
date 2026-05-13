@@ -75,23 +75,38 @@ class Index:
                 current_index.setdefault(term, {})[doc_id] = count
         return current_index
 
+    # def get_posting_list(self, word: str, index_type: str):
+    #     try:
+    #         # index_type can be: 'documents', 'characters', 'genres', 'description'
+    #         # or the integer enum value; we handle both.
+    #         if isinstance(index_type, str):
+    #             key = index_type
+    #         else:
+    #             # map from old integer to string if needed
+    #             mapping = {1: 'documents', 2: 'characters', 3: 'genres', 4: 'description'}
+    #             key = mapping.get(index_type, index_type)
+    #         inv_index = self.index.get(key, {})
+    #         if word in inv_index:
+    #             return list(inv_index[word].keys())
+    #         else:
+    #             return []
+    #     except Exception:
+    #         return []
+    
     def get_posting_list(self, word: str, index_type: str):
+        """
+    Returns the full posting list for a term as {doc_id: tf}.
+        """
         try:
-            # index_type can be: 'documents', 'characters', 'genres', 'description'
-            # or the integer enum value; we handle both.
             if isinstance(index_type, str):
                 key = index_type
             else:
-                # map from old integer to string if needed
                 mapping = {1: 'documents', 2: 'characters', 3: 'genres', 4: 'description'}
                 key = mapping.get(index_type, index_type)
-            inv_index = self.index.get(key, {})
-            if word in inv_index:
-                return list(inv_index[word].keys())
-            else:
-                return []
+                inv_index = self.index.get(key, {})
+            return inv_index.get(word, {})   # Return dict, not list
         except Exception:
-            return []
+            return {}    
 
     def add_document_to_index(self, document: dict):
         doc_id = document.get('id')

@@ -2,6 +2,7 @@ import re
 import string
 import json
 import csv
+import os
 
 try:
     import nltk
@@ -13,10 +14,15 @@ except Exception:
 
 
 class Preprocessor:
-    def __init__(self, custom_stopwords_path='./Logic/stopwords.txt'):
+    def __init__(self, custom_stopwords_path=None):
         """
         Initialize the preprocessor, compile patterns, load components, etc.
         """
+        # If no path provided, use stopwords.txt from project root
+        if custom_stopwords_path is None:
+            base_dir = os.path.dirname(os.path.abspath(__file__))
+            custom_stopwords_path = os.path.join(base_dir, '..', 'stopwords.txt')
+
         pattern = r'\S*http\S*|\S*www\S*|\S+\.ir\S*|\S+\.com\S*|\S+\.org\S*|\S*@\S*'
         self.url_pattern = re.compile(pattern, flags=re.IGNORECASE)
         self.punct_table = str.maketrans('', '', string.punctuation)
@@ -74,8 +80,8 @@ class Preprocessor:
             The word to be normalized.
 
         Returns
-        ----------
-        list
+        -------
+        str
             The normalized word.
         """
         if not word:
@@ -109,13 +115,13 @@ class Preprocessor:
 def preprocess_docs(docs: list):
     """
     Apply preprocessing to specific fields in a list of documents in-place.
-    
+
     Args:
         docs (list): List of document dictionaries to preprocess
-        
+
     Returns:
         None: Modifies the input list in-place
-    
+
     Notes:
         Preprocesses the following fields: title, description, author
         Handles both string and list field types
@@ -141,14 +147,14 @@ def preprocess_docs(docs: list):
 def csv_to_json(csv_file_path, json_file_path):
     """
     Convert a CSV file to JSON format with specific field mapping.
-    
+
     Args:
         csv_file_path (str): Path to the input CSV file
         json_file_path (str): Path where the output JSON file will be saved
-        
+
     Returns:
         None: Writes output directly to JSON file
-    
+
     Notes:
         Maps CSV fields to JSON structure including:
         - id (from bookId)
