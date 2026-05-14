@@ -1,6 +1,6 @@
 import json
 from .indexes_enum import Indexes,Index_types
-from index_reader import Index_reader
+from .index_reader import Index_reader
 
 class DocumentLengthsIndex:
     def __init__(self,path='index/'):
@@ -74,10 +74,10 @@ class DocumentLengthsIndex:
             The name of the index to store.
         """
         path = path + index_name.value + '_' + Index_types.DOCUMENT_LENGTH.value + '_index.json'
-        with open(path, 'w') as file:
+        with open(path, 'w', encoding='utf-8') as file:
             json.dump(self.document_length_index[index_name], file, indent=4)
     
 
 if __name__ == '__main__':
-    document_lengths_index = DocumentLengthsIndex('../../indexes/')
+    document_lengths_index = DocumentLengthsIndex('indexes/')
     print('Document lengths index stored successfully.')

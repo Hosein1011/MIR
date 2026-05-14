@@ -35,6 +35,6 @@ class Index_reader:
 
         absolute_path = absolute_path + "_index.json"
         
-        with open(absolute_path, 'r') as file:
+        with open(absolute_path, 'r' , encoding='utf-8') as file:
             return json.load(file)
         

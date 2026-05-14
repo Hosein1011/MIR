@@ -37,8 +37,25 @@ class Preprocessor:
         except FileNotFoundError:
             self.stopwords = set()
 
-        self.stemmer = PorterStemmer() if PorterStemmer is not None else None
-        self.lemmatizer = WordNetLemmatizer() if WordNetLemmatizer is not None else None
+        # --- NLTK setup with automatic download ---
+        if nltk is not None:
+            try:
+                # Check if wordnet is already available
+                nltk.data.find('corpora/wordnet')
+            except LookupError:
+                # Download wordnet quietly (no GUI, no output)
+                nltk.download('wordnet', quiet=True)
+            # Optional: download punkt for tokenization (not strictly needed but safe)
+            try:
+                nltk.data.find('tokenizers/punkt')
+            except LookupError:
+                nltk.download('punkt', quiet=True)
+
+            self.stemmer = PorterStemmer() if PorterStemmer is not None else None
+            self.lemmatizer = WordNetLemmatizer() if WordNetLemmatizer is not None else None
+        else:
+            self.stemmer = None
+            self.lemmatizer = None
 
         self._word_re = re.compile(r"\b\w+\b", flags=re.UNICODE)
 
@@ -92,6 +109,9 @@ class Preprocessor:
         if self.lemmatizer is not None:
             try:
                 word = self.lemmatizer.lemmatize(word)
+            except LookupError:
+                # WordNet still missing – skip lemmatization
+                pass
             except Exception:
                 pass
 
@@ -115,13 +135,13 @@ class Preprocessor:
 def preprocess_docs(docs: list):
     """
     Apply preprocessing to specific fields in a list of documents in-place.
-
+    
     Args:
         docs (list): List of document dictionaries to preprocess
-
+        
     Returns:
         None: Modifies the input list in-place
-
+    
     Notes:
         Preprocesses the following fields: title, description, author
         Handles both string and list field types
@@ -147,14 +167,14 @@ def preprocess_docs(docs: list):
 def csv_to_json(csv_file_path, json_file_path):
     """
     Convert a CSV file to JSON format with specific field mapping.
-
+    
     Args:
         csv_file_path (str): Path to the input CSV file
         json_file_path (str): Path where the output JSON file will be saved
-
+        
     Returns:
         None: Writes output directly to JSON file
-
+    
     Notes:
         Maps CSV fields to JSON structure including:
         - id (from bookId)

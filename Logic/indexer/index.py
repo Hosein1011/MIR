@@ -75,27 +75,9 @@ class Index:
                 current_index.setdefault(term, {})[doc_id] = count
         return current_index
 
-    # def get_posting_list(self, word: str, index_type: str):
-    #     try:
-    #         # index_type can be: 'documents', 'characters', 'genres', 'description'
-    #         # or the integer enum value; we handle both.
-    #         if isinstance(index_type, str):
-    #             key = index_type
-    #         else:
-    #             # map from old integer to string if needed
-    #             mapping = {1: 'documents', 2: 'characters', 3: 'genres', 4: 'description'}
-    #             key = mapping.get(index_type, index_type)
-    #         inv_index = self.index.get(key, {})
-    #         if word in inv_index:
-    #             return list(inv_index[word].keys())
-    #         else:
-    #             return []
-    #     except Exception:
-    #         return []
-    
     def get_posting_list(self, word: str, index_type: str):
         """
-    Returns the full posting list for a term as {doc_id: tf}.
+        Returns the full posting list for a term as {doc_id: tf}.
         """
         try:
             if isinstance(index_type, str):
@@ -103,10 +85,10 @@ class Index:
             else:
                 mapping = {1: 'documents', 2: 'characters', 3: 'genres', 4: 'description'}
                 key = mapping.get(index_type, index_type)
-                inv_index = self.index.get(key, {})
-            return inv_index.get(word, {})   # Return dict, not list
+            inv_index = self.index.get(key, {})
+            return inv_index.get(word, {})
         except Exception:
-            return {}    
+            return {}
 
     def add_document_to_index(self, document: dict):
         doc_id = document.get('id')
@@ -179,7 +161,6 @@ class Index:
                 if not idx_desc[term]:
                     del idx_desc[term]
 
-    # ---------- The following methods are unchanged from your original structure ----------
     def delete_dummy_keys(self, index_before_add, index, key):
         if len(index_before_add[index][key]) == 0:
             del index_before_add[index][key]
@@ -250,6 +231,46 @@ class Index:
         else:
             print('Remove is incorrect')
 
+    def check_if_indexing_is_good(self, index_type: str, check_word: str = 'good'):
+        start = time.time()
+        docs = []
+        for document in self.preprocessed_documents:
+            if index_type not in document or document[index_type] is None:
+                continue
+            
+            if index_type == 'description':
+                if check_word in document['description']:
+                    docs.append(document['id'])
+            else:
+                for field in document[index_type]:
+                    if check_word in field:
+                        docs.append(document['id'])
+                        break
+            
+            if len(docs) == 3:
+                break
+        
+        brute_force_time = time.time() - start
+        
+        start = time.time()
+        posting_list = self.get_posting_list(check_word, index_type)
+        implemented_time = time.time() - start
+        
+        print('Brute force time: ', brute_force_time)
+        print('Implemented time: ', implemented_time)
+        
+        if set(docs).issubset(set(posting_list)):
+            print('Indexing is correct')
+            if implemented_time < brute_force_time:
+                print('Indexing is good')
+                return True
+            else:
+                print('Indexing is bad')
+                return False
+        else:
+            print('Indexing is wrong')
+            return False
+
     def store_index(self, path: str = './indexes/', index_name: str = None):
         if not os.path.exists(path):
             os.makedirs(path)
@@ -257,7 +278,6 @@ class Index:
         if index_name not in ['documents', 'characters', 'genres', 'description']:
             raise ValueError('Invalid index name. Choose from: documents, characters, genres, description')
 
-        # Map index_name to the correct enum key
         if index_name == 'documents':
             key = Indexes.DOCUMENTS.value
         elif index_name == 'characters':
@@ -285,46 +305,6 @@ class Index:
     def check_if_index_loaded_correctly(self, index_type: str, loaded_index: dict):
         print('comparing indexes')
         return self.index[index_type] == loaded_index
-
-def check_if_indexing_is_good(self, index_type: str, check_word: str = 'good'):
-    start = time.time()
-    docs = []
-    for document in self.preprocessed_documents:
-        if index_type not in document or document[index_type] is None:
-            continue
-        
-        if index_type == 'description':
-            if check_word in document['description']:
-                docs.append(document['id'])
-        else:
-            for field in document[index_type]:
-                if check_word in field:
-                    docs.append(document['id'])
-                    break
-        
-        if len(docs) == 3:
-            break
-    
-    brute_force_time = time.time() - start
-    
-    start = time.time()
-    posting_list = self.get_posting_list(check_word, index_type)
-    implemented_time = time.time() - start
-    
-    print('Brute force time: ', brute_force_time)
-    print('Implemented time: ', implemented_time)
-    
-    if set(docs).issubset(set(posting_list)):
-        print('Indexing is correct')
-        if implemented_time < brute_force_time:
-            print('Indexing is good')
-            return True
-        else:
-            print('Indexing is bad')
-            return False
-    else:
-        print('Indexing is wrong')
-        return False
 
 
 def main():

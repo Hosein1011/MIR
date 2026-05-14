@@ -3,9 +3,10 @@ from Logic.Search import SearchEngine
 from Logic.spell_correction import SpellCorrection
 from Logic.indexer.indexes_enum import Indexes
 import json
+import os
 
 data_path = 'crawled.json'
-with open(data_path, 'r') as f:
+with open(data_path, 'r' , encoding='utf-8') as f:
     data = json.load(f)
 
 books_dataset = {}
@@ -21,7 +22,6 @@ corpus = [
 ]
 
 # Initialize tools
-import os
 index_dir = 'indexes'
 if not os.path.exists(index_dir):
     os.makedirs(index_dir)
@@ -33,7 +33,7 @@ spell_correction_obj = SpellCorrection(
     save_path=spell_pkl_path
 )
 
-search_engine = SearchEngine()
+search_engine = SearchEngine(path=index_dir + "/")
 
 
 def search(
@@ -67,6 +67,9 @@ def search(
     list
     Retrieved documents with snippet
     """
+    # Spell correction added
+    query = spell_correction_obj.spell_check(query)
+    
     weights = {
         Indexes.CHARACTERS: weights[0],
         Indexes.GENRES: weights[1],
@@ -77,7 +80,7 @@ def search(
     )
 
 
-def get_book_by_id(id: str, books_dataset: List[Dict[str, str]]) -> Dict[str, str]:
+def get_book_by_id(id: str, books_dataset: Dict[str, Dict[str, str]]) -> Dict[str, str]:
     """
     Get book by its id
 
@@ -94,9 +97,4 @@ def get_book_by_id(id: str, books_dataset: List[Dict[str, str]]) -> Dict[str, st
     dict
         The book with the given id
     """
-    result = books_dataset.get(
-        id
-    )
-
-
-    return result
+    return books_dataset.get(id, {})

@@ -1,5 +1,5 @@
-from index_reader import Index_reader
-from indexes_enum import Indexes, Index_types
+from .index_reader import Index_reader
+from .indexes_enum import Indexes, Index_types
 import json
 import os
 
@@ -84,7 +84,7 @@ class Metadata_index:
 
 if __name__ == "__main__":
     # Example usage
-    meta_index = Metadata_index('../../indexes/')
-    meta_index.read_documents('../../preprocessed.json')   # adjust path as needed
+    meta_index = Metadata_index('indexes/')
+    meta_index.read_documents('preprocessed.json')
     meta_index.create_metadata_index()
-    meta_index.store_metadata_index('../../indexes/')
+    meta_index.store_metadata_index('indexes/')

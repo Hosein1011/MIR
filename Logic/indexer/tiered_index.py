@@ -1,5 +1,5 @@
-from indexes_enum import Indexes, Index_types
-from index_reader import Index_reader
+from .indexes_enum import Indexes, Index_types
+from .index_reader import Index_reader
 import json
 
 
@@ -88,7 +88,7 @@ class Tiered_index:
         Stores the tiered index to a file.
         """
         path = path + index_name.value + "_" + Index_types.TIERED.value + "_index.json"
-        with open(path, "w") as file:
+        with open(path, "w", encodeing = 'utf-8') as file:
             json.dump(self.tiered_index[index_name], file, indent=4)
 
 

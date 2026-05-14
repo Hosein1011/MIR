@@ -82,9 +82,31 @@ class SearchEngine:
             selected retrieval approach, aggregates the field scores, and returns
             the ranked result list.
         """
-        #TODO
-        pass
+        # Preprocess query
+        if isinstance(query, str):
+            preprocessor = Preprocessor()
+            query_tokens = preprocessor.preprocess_text(query).split()
+        else:
+            query_tokens = query
 
+        scores = {}  # final aggregated scores {doc_id: score}
+
+        if method.lower().startswith("unigram"):
+            # Use unigram model directly
+            self.find_scores_with_unigram_model(
+                query_tokens, smoothing_method, weights, scores, alpha, lamda
+            )
+        else:
+            if safe_ranking:
+                self.find_scores_with_safe_ranking(query_tokens, method, weights, scores)
+            else:
+                self.find_scores_with_unsafe_ranking(query_tokens, method, weights, max_results, scores)
+
+        # Sort and limit results
+        ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        if max_results and max_results > 0:
+            ranked = ranked[:max_results]
+        return ranked
 
     def aggregate_scores(self, weights, scores, final_scores):
         """
@@ -111,12 +133,29 @@ class SearchEngine:
             None
 
         Function:
-            Computes document scores using the tiered index structure.
+            Computes document scores using the tiered index structure (only first tier).
         """
-        #TODO
-        pass
+        total_docs = self.metadata_index['document_count']
+        for field, weight in weights.items():
+            if weight == 0:
+                continue
+            # Get the first tier index for this field
+            tier = self.tiered_index[field]
+            first_tier_index = tier.get("first_tier", {})
+            if not first_tier_index:
+                continue
+            doc_lengths = self.document_lengths_index[field]
+            avg_len = self._get_average_length(field)
+            scorer = Scorer(first_tier_index, total_docs)
 
-
+            if method.lower() == "okapibm25" or method.lower() == "bm25":
+                field_scores = scorer.compute_socres_with_okapi_bm25(query, avg_len, doc_lengths)
+            else:
+                # VSM (including methods like lnc.ltc)
+                field_scores = scorer.compute_scores_with_vector_space_model(query, method)
+            # Aggregate
+            for doc_id, score in field_scores.items():
+                scores[doc_id] = scores.get(doc_id, 0.0) + weight * score
 
     def find_scores_with_safe_ranking(self, query, method, weights, scores):
         """
@@ -134,8 +173,23 @@ class SearchEngine:
         Function:
             Computes document scores using the complete index of each field.
         """
-        # TODO
-        pass
+        total_docs = self.metadata_index['document_count']
+        for field, weight in weights.items():
+            if weight == 0:
+                continue
+            idx = self.document_indexes[field]
+            doc_lengths = self.document_lengths_index[field]
+            avg_len = self._get_average_length(field)
+            scorer = Scorer(idx, total_docs)
+
+            if method.lower() == "okapibm25" or method.lower() == "bm25":
+                field_scores = scorer.compute_socres_with_okapi_bm25(query, avg_len, doc_lengths)
+            else:
+                # VSM
+                field_scores = scorer.compute_scores_with_vector_space_model(query, method)
+            # Aggregate
+            for doc_id, score in field_scores.items():
+                scores[doc_id] = scores.get(doc_id, 0.0) + weight * score
 
     def find_scores_with_unigram_model(
         self, query, smoothing_method, weights, scores, alpha=0.5, lamda=0.5
@@ -157,8 +211,19 @@ class SearchEngine:
         Function:
             Computes document scores for each field using a unigram language model.
         """
-        # TODO
-        pass
+        total_docs = self.metadata_index['document_count']
+        for field, weight in weights.items():
+            if weight == 0:
+                continue
+            idx = self.document_indexes[field]
+            doc_lengths = self.document_lengths_index[field]
+            scorer = Scorer(idx, total_docs)
+            field_scores = scorer.compute_scores_with_unigram_model(
+                query, smoothing_method, doc_lengths, alpha, lamda
+            )
+            # Aggregate
+            for doc_id, score in field_scores.items():
+                scores[doc_id] = scores.get(doc_id, 0.0) + weight * score
 
     def merge_scores(self, scores1, scores2):
         """
