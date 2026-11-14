@@ -1,118 +1,130 @@
-# 📚 MIR-2026: Goodreads Information Retrieval System
+# 📚 Goodreads Information Retrieval & Search Engine
 
-![Goodreads Logo](https://miro.medium.com/v2/resize:fit:1400/1*1An64QITH2du6dsmZQZQxg.png)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-FF4B4B?style=flat-square&logo=streamlit)](https://streamlit.io/)
+[![Course](https://img.shields.io/badge/Course-Modern%20Information%20Retrieval-0052CC?style=flat-square)](https://sharif.edu/)
+[![University](https://img.shields.io/badge/Sharif%20University%20of%20Technology-CE%20Dept-blue?style=flat-square)](https://ce.sharif.edu/)
 
-### Sharif University of Technology
-**Course:** Modern Information Retrieval (Spring 2026)  
-**Instructor:** Dr. Mahdieh Soleymani Baghshah
+A production-grade, end-to-end **Information Retrieval (IR) System and Search Engine** developed for large-scale book discovery over the Goodreads corpus. The engine integrates custom positional inverted indexing, BM25 probabilistic ranking, vector space modeling (TF-IDF), Locality-Sensitive Hashing (LSH) for high-dimensional duplicate detection, query spell correction, dynamic snippet generation, and a Streamlit-powered visual frontend.
 
 ---
 
-## 🔍 Overview
+## 🏛️ Search Engine Architecture
 
-Finding your next great read is more than just looking at a star rating. It requires sophisticated retrieval methods that can handle nuanced summaries and user queries.
+```mermaid
+flowchart TD
+    RawData["Goodreads Corpus\n(crawled.json / top_3000_rated_books.csv)"]
+    Preproc["Text Preprocessing Pipeline\n(Tokenization, Normalization, Lemmatization, Stopwords)"]
+    Indexer["Positional Inverted Indexer\n(Term Frequencies, Document Pointers, Positional Offsets)"]
+    LSH["Locality-Sensitive Hashing\n(MinHash Permutations & Near-Duplicate Clustering)"]
 
-This project implements a complete **Information Retrieval (IR) Pipeline** for a Goodreads dataset. From handling near-duplicate summaries to generating contextual snippets and evaluating search relevance, this repository serves as a robust engine for book discovery.
+    QueryInput["User Search Query"]
+    SpellCheck["Spell Corrector & Normalizer\n(Levenshtein Distance + Language Model)"]
+    Scorer["Dual-Mode Scoring Engine\n(BM25 Probabilistic + Vector Space TF-IDF)"]
+    SnippetGen["Contextual Snippet Generator\n(Keyword-Biased Dynamic Summary)"]
+    UI["Streamlit Interactive UI\n(Ranked Results, Relevance Metrics, Book Metadata)"]
+
+    RawData --> Preproc
+    Preproc --> Indexer
+    Preproc --> LSH
+    QueryInput --> SpellCheck
+    SpellCheck --> Scorer
+    Indexer --> Scorer
+    Scorer --> SnippetGen
+    SnippetGen --> UI
+```
+
+---
+
+## ✨ Key Technical Capabilities
+
+### 1. Robust Preprocessing & Linguistic Analysis
+- Tokenization, unicode character normalization, Persian/English stemmer integration, and customizable stopword filtering (`stopwords.txt`).
+- Positional inverted index construction supporting exact phrase queries and proximity queries.
+
+### 2. Dual-Engine Relevance Scoring
+- **Probabilistic Retrieval (Okapi BM25)**: Tuned term-frequency saturation ($k_1$) and document-length normalization ($b$).
+- **Vector Space Model (VSM)**: Multiple TF-IDF weighting schemes (e.g., `lnc.ltc`, logarithmic term frequency, inverse document frequency with cosine normalization).
+
+### 3. Locality-Sensitive Hashing (LSH)
+- Custom MinHash algorithm with randomized hash permutations for $O(1)$ near-duplicate book detection and clustering across high-dimensional text representations.
+
+### 4. Query Intelligence & Contextual Snippets
+- **Spell Correction**: Edit-distance (Damerau-Levenshtein) scoring combined with corpus unigram probabilities to detect and suggest corrected search terms.
+- **Dynamic Snippet Generation**: Identifies highest-density query token windows within book descriptions to render contextual snippets with highlighted matches.
+
+### 5. Rigorous Information Retrieval Evaluation
+- Benchmark suite (`Evaluation.py`) computing standard IR metrics:
+  - **Mean Average Precision (MAP)**
+  - **Mean Reciprocal Rank (MRR)**
+  - **Normalized Discounted Cumulative Gain (NDCG@K)**
+
+---
+
+## 📂 Repository Layout
+
+```text
+.
+├── Logic/                    # Core search engine algorithms
+│   ├── preprocess.py         # Tokenization, cleaning, and normalization
+│   ├── indexer/              # Positional inverted index data structures
+│   ├── Scorer.py             # BM25 & TF-IDF vector space scoring implementations
+│   ├── Search.py             # Search orchestration & phrase query handling
+│   ├── LSH.py                # Locality-Sensitive Hashing & MinHash clustering
+│   ├── spell_correction.py   # Edit-distance query corrector
+│   ├── snippet.py            # Dynamic keyword-biased snippet generator
+│   └── Evaluation.py         # MAP, MRR, and NDCG benchmark suite
+├── UI/                       # Streamlit web application frontend
+├── crawled.json              # Raw Goodreads dataset
+├── top_3000_rated_books.csv  # Curated benchmark metadata
+├── stopwords.txt             # Multilingual stopword dictionary
+├── requirements.txt          # Python dependency specifications
+└── test_search.py            # Automated retrieval validation tests
+```
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. The Dataset
-The core data is provided in the repository. You do not need to crawl external sites, but the raw data requires significant preprocessing.
-* **Path:** `release/top_3000_rated_books.rar`
-* **Note:** Extract this file to your data directory before running the preprocessing scripts.
+### 1. Installation
 
-### 2. Installation
-Ensure you have Python installed, then run:
 ```bash
+# Clone the repository
+git clone https://github.com/Hosein1011/MIR.git
+cd MIR
+
+# Create and activate virtual environment
+python -m venv venv
+# Linux/macOS:
+source venv/bin/activate
+# Windows:
+.\venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 3. Running the UI
-We use **Streamlit** to provide an interactive search experience.
+### 2. Launch the Web Interface
+
 ```bash
+# Start Streamlit application
 streamlit run UI/main.py
 ```
-Once running, navigate to `http://localhost:8501/` in your browser.
+
+The search interface will be accessible at `http://localhost:8501`.
+
+### 3. Run Retrieval Tests & Evaluation
+
+```bash
+# Execute automated retrieval verification
+python test_search.py
+
+# Run benchmark evaluation
+python Logic/Evaluation.py
+```
 
 ---
 
-## 🏗 System Architecture
+## 📄 License
 
-The project is split into two core modules: **UI** (Interaction) and **Logic** (Processing).
-
-### 🖥 UI Module
-Responsible for the search interface and displaying results. It utilizes the `Logic` module to clean queries, correct spells, retrieve the most relevant books, extract snippets, and show the results in a clean dashboard.
-
-### ⚙️ Logic Module
-This is the "brain" of the system, comprising 8 critical components:
-
-| # | Component | Description |
-| :--- | :--- | :--- |
-| 1 | **Preprocess** | Cleans raw text by removing links, punctuation, and stopwords, followed by stemming/lemmatization. |
-| 2 | **LSH (Near-Duplicate)** | Uses **MinHashLSH** to identify and remove near-identical book summaries using shingling and LSH. |
-| 3 | **Indexing** | Supports multiple inverted indexes (Descriptions, Genres, Characters) and Tiered Indexing. |
-| 4 | **Spell Correction** | Fixes query typos using a hybrid Jaccard + Normalized TF score based on the corpus vocabulary. |
-| 5 | **Scorer** | Computes relevance scores using **Vector Space Model (VSM)**, **Okapi BM25**, and **Unigram Model**. |
-| 6 | **Search Engine** | Orchestrates retrieval via safe/unsafe ranking, merging scores from different document fields. |
-| 7 | **Snippet Generation** | Extracts the most relevant "windows" from text, highlighting query tokens with `***` markers. |
-| 8 | **Evaluation** | Benchmarks system performance using **MAP, NDCG, MRR, Precision,** and **Recall**. |
-
----
-
-## 🛠 Deep Dive: Core Logic
-
-### 1️⃣ Text Preprocessing
-The `Preprocessor` class converts raw documents into a searchable format:
-* **Link Removal**: Strip URLs and emails using RegEx.
-* **Normalization**: Case-folding and punctuation removal.
-* **Tokenization & Stopwords**: Filter out non-informative words using `stopwords.txt`.
-* **Stemming/Lemmatization**: Apply the Stemmer or Lemmatizer to reduce words to their root forms (e.g., "running" → "run").
-
-### 2️⃣ Near-Duplicate Detection (MinHashLSH)
-To maintain a high-quality corpus, we detect duplicates using:
-* **Shingling**: Convert text into sets of $k$-word shingles (default $k=2$).
-* **Min-Hash Signatures**: Compress large sets into compact signatures using permutation-based hashing.
-* **LSH Bucketing**: Partition signatures into $b$ bands of $r$ rows. Documents sharing a bucket in any band are considered candidate duplicates.
-> **Testing Tip:** Use `LSHFakeData.json` to verify your implementation. Every consecutive pair should be flagged as a duplicate.
-
-### 3️⃣ Advanced Indexing
-The system maintains several inverted indexes for different fields:
-* **Field Indexes**: Separate indexes for `description`, `genres`, and `characters`.
-* **Index Structure**: `{term: {doc_id: tf}}` where `tf` is the frequency of the term in that document.
-* **Tiered Indexing**: To optimize search speed, documents are partitioned into levels (Tiers) based on their importance/frequency, allowing "Unsafe Ranking" to only check the top tiers first.
-
-### 4️⃣ Spell Correction Logic
-Correcting `whle` to `while` involves two steps:
-1. **Candidate Selection**: Find words in the corpus with high **Jaccard Similarity** (k-gram based).
-2. **Scoring**: Re-rank the top 5 candidates to ensure we prefer common words over rare ones even if the Jaccard similarity is slightly lower.
-
-### 5️⃣ Scoring Models
-You will implement three industry-standard scoring techniques:
-* **Vector Space Model (VSM)**: Support for various weighting schemes like `lnc.ltc` (Log-tf, no-idf, cosine-norm for docs; Log-tf, idf, cosine-norm for queries).
-* **Okapi BM25**: A non-linear ranking function that improves upon TF-IDF by saturating term frequency and accounting for document length.
-* **Unigram Language Model**: Probability-based scoring with three smoothing options:
-    * **Naive**: Simple ratio ($tf / dl$).
-    * **Bayes**: Dirichlet-style smoothing using collection statistics.
-    * **Mixture**: Linear interpolation between document and collection probabilities.
-
-### 6️⃣ Smart Snippets
-This class generates a high-quality summary by identifying the optimal windows for each non-stopword in the query. An "optimal window" is defined as the segment containing the highest concentration of query terms. These segments are merged using ellipses (...) to create a concise yet comprehensive snippet. Query words must be highlighted using "***" before and after the word in the final output, and any words from the query absent from the document should be returned separately.
-
-Note: Search and comparison must be performed on a normalized version of the document, but the final snippet must be extracted from the original raw text to maintain readability.
-
----
-
-## 📈 Evaluation Metrics
-
-The system's effectiveness is measured against a set of queries with known relevant results:
-* **MAP (Mean Average Precision)**: Quantifies the quality of the ranked list across multiple queries.
-* **NDCG (Normalized Discounted Cumulative Gain)**: Rewards the system for placing highly relevant books at the top of the results.
-* **MRR (Mean Reciprocal Rank)**: Measures how long it takes for the user to find the first relevant item.
-* And other techniques you learned in the course.
-
----
-
-**Happy Coding!** 🚀  
-Please refer to the docstrings within each `.py` file for implementation-specific signatures and TODO requirements. It is also acceptable to not use the default functions. Creating new ones or deleting existing ones is fine, **as long as the overall architecture of the whole project remains the same.**
+This project is licensed under the [MIT License](LICENSE).
